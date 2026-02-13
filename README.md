@@ -11,6 +11,12 @@ This tool allows you to extract text from any web page URL in your clipboard and
     ```
     This will create a virtual environment and install all necessary dependencies (Playwright, etc.).
 
+2.  **Install a Clipboard Provider (Linux)**:
+    `pyperclip` requires a system clipboard tool. Install one that matches your display server:
+    - **Wayland**: `wl-clipboard`
+    - **X11**: `xclip` or `xsel`
+    Use your distro’s package manager (e.g., apt, dnf, pacman) to install.
+
 2.  **Create a Keyboard Shortcut**:
     - Open your system's **Keyboard Settings** -> **Shortcuts**.
     - Add a **Custom Shortcut**.
@@ -33,6 +39,7 @@ This tool allows you to extract text from any web page URL in your clipboard and
 ## Troubleshooting
 
 - If it doesn't work, ensure you have a valid URL in your clipboard.
+- If you see a clipboard error, confirm you installed a clipboard provider (Wayland: `wl-clipboard`, X11: `xclip`/`xsel`).
 - You can run the script manually to see errors:
   ```bash
   ./run_extraction.sh
