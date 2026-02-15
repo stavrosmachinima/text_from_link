@@ -39,6 +39,7 @@ This tool extracts content from a URL and saves it to your Downloads folder. It 
 
 ## How it Works
 
+- **AI share shortcut**: Links from common AI share pages (Claude, ChatGPT, Gemini, Poe, Perplexity, Grok) are fetched through `r.jina.ai` first for cleaner text extraction.
 - **Direct robust fetch**: Tries direct HTTP fetch with retries/timeouts.
 - **Swagger-aware discovery**: If the page is Swagger UI, it looks for OpenAPI spec URLs (`/v3/api-docs`, `openapi.json`, `swagger.json`, etc.) and saves the spec as JSON/YAML when possible.
 - **Browser fallback**: If the page is dynamic or blocked, it launches Playwright to render content and retry Swagger spec discovery.

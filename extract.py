@@ -27,6 +27,15 @@ COMMON_SPEC_PATHS = [
     "/api/openapi.json",
     "/api/swagger.json",
 ]
+AI_SHARE_RULES = [
+    ("claude.ai", re.compile(r"^/share/", re.IGNORECASE)),
+    ("chatgpt.com", re.compile(r"^/share/", re.IGNORECASE)),
+    ("chat.openai.com", re.compile(r"^/share/", re.IGNORECASE)),
+    ("gemini.google.com", re.compile(r"^/share/", re.IGNORECASE)),
+    ("poe.com", re.compile(r"^/s/", re.IGNORECASE)),
+    ("perplexity.ai", re.compile(r"/(share|thread)/", re.IGNORECASE)),
+    ("grok.com", re.compile(r"^/share/", re.IGNORECASE)),
+]
 
 
 def normalize_url(raw_value):
@@ -43,6 +52,22 @@ def normalize_url(raw_value):
         return None
 
     return value
+
+
+def host_matches(host, domain):
+    return host == domain or host.endswith(f".{domain}")
+
+
+def is_ai_share_url(url):
+    parsed = urlparse(url)
+    host = parsed.netloc.lower()
+    path = parsed.path or "/"
+
+    for domain, pattern in AI_SHARE_RULES:
+        if host_matches(host, domain) and pattern.search(path):
+            return True
+
+    return False
 
 
 def get_input_url():
@@ -140,6 +165,31 @@ def parse_json_or_yaml(text):
         return parsed, pretty, "yaml"
     except Exception:
         return None, None, None
+
+
+def extract_with_jina(session, url):
+    print("Trying Jina extraction for AI share URL...")
+    jina_url = f"https://r.jina.ai/{url}"
+    response = fetch_response(session, jina_url, quiet=True)
+    if not response:
+        return None
+
+    text = response.text.strip()
+    if not text:
+        return None
+
+    lower = text.lower()
+    if len(text) < 80:
+        return None
+    if re.search(r"^(error|not found|forbidden|access denied)\b", lower):
+        return None
+
+    return {
+        "content": text,
+        "ext": "txt",
+        "source_url": jina_url,
+        "method": "jina-ai-share",
+    }
 
 
 def extract_candidates_from_text(text, base_url):
@@ -360,6 +410,13 @@ def main():
         return
 
     session = create_session()
+
+    if is_ai_share_url(url):
+        jina_result = extract_with_jina(session, url)
+        if jina_result:
+            save_result(jina_result)
+            return
+        print("Jina extraction unavailable, falling back to standard pipeline...")
 
     print("Trying direct extraction...")
     result = extract_openapi_from_url(session, url)
