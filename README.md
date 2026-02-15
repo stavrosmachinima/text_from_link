@@ -1,6 +1,6 @@
 # Text Extraction Automation
 
-This tool allows you to extract text from any web page URL in your clipboard and save it to your Downloads folder.
+This tool extracts content from a URL and saves it to your Downloads folder. It is optimized for both normal pages and Swagger/OpenAPI pages.
 
 ## Setup
 
@@ -27,18 +27,32 @@ This tool allows you to extract text from any web page URL in your clipboard and
 ## Usage
 
 1.  **Copy a URL** to your clipboard (e.g., select `https://example.com` and press `Ctrl`+`C`).
-2.  Press your **Keyboard Shortcut** (`Ctrl` + `Alt` + `E`).
-3.  Wait a few seconds.
-4.  Check your **Downloads** folder for a new file named `extracted_YYYY-MM-DD_HH-MM-SS.txt`.
+2.  Press your **Keyboard Shortcut** (`Ctrl` + `Alt` + `E`) or run manually:
+    ```bash
+    ./venv/bin/python extract.py
+    ```
+3.  Optional: pass URL directly instead of clipboard:
+    ```bash
+    ./venv/bin/python extract.py "https://example.com/swagger-ui/index.html"
+    ```
+4.  Check your **Downloads** folder for a new file named `extracted_YYYY-MM-DD_HH-MM-SS.<ext>`.
 
 ## How it Works
 
-- **Fast Mode**: Takes the URL and tries to use `r.jina.ai` for a super fast text extraction.
-- **Robust Mode**: If the fast mode fails (e.g., due to anti-bot measures or complex JS), it automatically launches a hidden browser (Playwright) to load the page and extract the text.
+- **Direct robust fetch**: Tries direct HTTP fetch with retries/timeouts.
+- **Swagger-aware discovery**: If the page is Swagger UI, it looks for OpenAPI spec URLs (`/v3/api-docs`, `openapi.json`, `swagger.json`, etc.) and saves the spec as JSON/YAML when possible.
+- **Browser fallback**: If the page is dynamic or blocked, it launches Playwright to render content and retry Swagger spec discovery.
+- **Clipboard output**: Best-effort copy of extracted content back to your clipboard.
+
+## TLS / Certificate warnings
+
+- The script is configured to bypass TLS certificate verification for all requests.
+- This supports URLs that show browser warnings such as certificate mismatch (for example, when certificate CN/SAN does not match the host/IP).
+- Use only with trusted internal/test endpoints.
 
 ## Troubleshooting
 
-- If it doesn't work, ensure you have a valid URL in your clipboard.
+- If it doesn't work, ensure you have a valid URL in your clipboard or pass the URL as an argument.
 - If you see a clipboard error, confirm you installed a clipboard provider (Wayland: `wl-clipboard`, X11: `xclip`/`xsel`).
 - You can run the script manually to see errors:
   ```bash
