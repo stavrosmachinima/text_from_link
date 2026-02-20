@@ -21,7 +21,7 @@ This tool extracts content from a URL and saves it to your Downloads folder. It 
     - Open your system's **Keyboard Settings** -> **Shortcuts**.
     - Add a **Custom Shortcut**.
     - **Name**: "Extract Text from Link"
-    - **Command**: `/mnt/data/myFiles/coding/python/scripts/text_from_link/run_extraction.sh`
+    - **Command**: `/full/path/to/text_from_link/run_extraction.sh`  *(use the absolute path to your checkout)*
     - **Shortcut**: Choose your preferred key combination (e.g., `Ctrl` + `Alt` + `E`).
 
 ## Usage

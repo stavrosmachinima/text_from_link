@@ -115,13 +115,14 @@ def create_session():
     return session
 
 
-def fetch_response(session, url, quiet=False):
+def fetch_response(session, url, quiet=False, headers=None):
     try:
         response = session.get(
             url,
             verify=False,
             timeout=REQUEST_TIMEOUT,
             allow_redirects=True,
+            headers=headers,
         )
         response.raise_for_status()
         return response
@@ -170,7 +171,12 @@ def parse_json_or_yaml(text):
 def extract_with_jina(session, url):
     print("Trying Jina extraction for AI share URL...")
     jina_url = f"https://r.jina.ai/{url}"
-    response = fetch_response(session, jina_url, quiet=True)
+    jina_headers = {
+        "X-Timeout": "60",
+        "X-No-Cache": "true",
+        "X-Engine": "browser",
+    }
+    response = fetch_response(session, jina_url, quiet=True, headers=jina_headers)
     if not response:
         return None
 
@@ -183,6 +189,22 @@ def extract_with_jina(session, url):
         return None
     if re.search(r"^(error|not found|forbidden|access denied)\b", lower):
         return None
+
+    # Jina warns us when the page didn't fully render
+    if "not yet fully loaded" in lower:
+        print("Jina reported page not fully loaded, skipping.")
+        return None
+
+    # Check if the actual markdown content is just SPA loading placeholders
+    md_match = re.search(r"Markdown Content:\s*(.+)", text, flags=re.DOTALL)
+    if md_match:
+        md_body = md_match.group(1).strip()
+        if len(md_body) < 80 or re.match(
+            r"^(loading|please wait|javascript required)",
+            md_body.lower(),
+        ):
+            print("Jina returned placeholder content, skipping.")
+            return None
 
     return {
         "content": text,
@@ -330,6 +352,50 @@ def extract_openapi_from_url(session, url):
     }
 
 
+def extract_ai_share_with_playwright(url):
+    print("Falling back to Playwright for AI share page...")
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True)
+            context = browser.new_context(ignore_https_errors=True)
+            page = context.new_page()
+            page.goto(url, wait_until="networkidle", timeout=60000)
+
+            # Poll until body text stabilises (4 consecutive 1s checks with no growth)
+            prev_len = 0
+            stable_count = 0
+            for _ in range(15):
+                page.wait_for_timeout(1000)
+                current_text = page.inner_text("body")
+                current_len = len(current_text)
+                if current_len > 100 and current_len == prev_len:
+                    stable_count += 1
+                    if stable_count >= 4:
+                        break
+                else:
+                    stable_count = 0
+                prev_len = current_len
+
+            text = page.inner_text("body").strip()
+            base_url = page.url
+            browser.close()
+
+            if not text or len(text) < 80:
+                return None
+
+            return {
+                "content": text,
+                "ext": "txt",
+                "source_url": base_url,
+                "method": "playwright-ai-share",
+            }
+    except PlaywrightTimeoutError as exc:
+        print(f"Playwright timed out: {exc}")
+    except Exception as exc:
+        print(f"Playwright extraction failed: {exc}")
+    return None
+
+
 def extract_with_playwright(session, url):
     print("Falling back to Playwright for dynamic pages...")
     try:
@@ -416,7 +482,13 @@ def main():
         if jina_result:
             save_result(jina_result)
             return
-        print("Jina extraction unavailable, falling back to standard pipeline...")
+        print("Jina extraction failed, trying Playwright for AI share page...")
+        pw_result = extract_ai_share_with_playwright(url)
+        if pw_result:
+            save_result(pw_result)
+            return
+        print("AI share extraction failed with all methods.")
+        return
 
     print("Trying direct extraction...")
     result = extract_openapi_from_url(session, url)
