@@ -59,3 +59,7 @@ This tool extracts content from a URL and saves it to your Downloads folder. It 
   ```bash
   ./run_extraction.sh
   ```
+
+## License
+
+AGPL-3.0, see [LICENSE](LICENSE). Commercial licenses are available on request.
