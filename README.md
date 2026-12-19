@@ -62,4 +62,6 @@ This tool extracts content from a URL and saves it to your Downloads folder. It 
 
 ## License
 
-AGPL-3.0-only, see [LICENSE](LICENSE). Commercial licenses are available on request.
+Source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE): free for noncommercial use; commercial use needs written permission.
+
+Text and data mining rights, including for training AI models, are reserved under Article 4(3) of Directive (EU) 2019/790. Commercial AI training needs written permission.
