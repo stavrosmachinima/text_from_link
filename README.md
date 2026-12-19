@@ -62,4 +62,4 @@ This tool extracts content from a URL and saves it to your Downloads folder. It 
 
 ## License
 
-AGPL-3.0, see [LICENSE](LICENSE). Commercial licenses are available on request.
+AGPL-3.0-only, see [LICENSE](LICENSE). Commercial licenses are available on request.
